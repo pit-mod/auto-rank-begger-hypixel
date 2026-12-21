@@ -10,6 +10,7 @@ public class SimpleModeSetting extends Setting {
         super(name, parent); this.options = options;
         for(int i=0; i<options.length; i++) if(options[i].equalsIgnoreCase(selected)) index = i;
     }
+    public int getIndex(){return index;}
     public String getSelected() { return options[index]; }
     public void setSelected(String selected) { for(int i=0; i<options.length; i++) if(options[i].equalsIgnoreCase(selected)) index = i; }
     public String[] getOptions() { return options; }

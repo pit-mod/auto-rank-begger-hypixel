@@ -10,6 +10,7 @@ public class SettingsManager {
     private final Map<Module, List<Setting>> settingsMap = new HashMap<>();
 
     public void addSetting(Setting s, Module m) {
+        com.example.begger.ui.menu.SettingDefaults.capture(s);
         settingsMap.computeIfAbsent(m, k -> new ArrayList<>()).add(s);
     }
 

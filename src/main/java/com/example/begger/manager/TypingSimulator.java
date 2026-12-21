@@ -4,11 +4,14 @@ import com.example.begger.context.BeggerContext;
 import com.example.begger.system.impl.RankBeggerModule;
 import com.example.begger.util.McUtil;
 
+/**
+ * Simulates human-like typing delays and applies text humanization.
+ */
 public class TypingSimulator {
 
     private final BeggerContext ctx;
 
-    private String pendingMessage = null;
+    private String pendingMessage, pendingTemplate;
     private long pendingMessageSendTime = 0;
 
     public TypingSimulator(BeggerContext ctx) {
@@ -58,17 +61,17 @@ public class TypingSimulator {
     public void sendHumanMessage(String message, RankBeggerModule mod) {
         String finalMsg = mod.humanizeText.isEnabled() ? humanizeMessage(message) : message;
 
+        if(RankDetector.extract(finalMsg)!=RankDetector.extract(message))finalMsg=message;
         if (mod.simulateTyping.isEnabled()) {
             long delay = calculateTypingDelay(finalMsg);
+            pendingTemplate = message;
             pendingMessage = finalMsg;
             pendingMessageSendTime = System.currentTimeMillis() + delay;
         } else {
             if (McUtil.hasPlayer()) {
                 McUtil.sendChat(finalMsg);
                 ctx.messageHistory.put(message, System.currentTimeMillis());
-                ctx.messagesSent++;
-                ctx.messagesSinceLastGift++;
-                ctx.lastSentMessage = finalMsg;
+                ctx.recordSend(finalMsg,false,System.currentTimeMillis());
             }
         }
     }
@@ -77,23 +80,20 @@ public class TypingSimulator {
         if (pendingMessage != null && now >= pendingMessageSendTime) {
             if (McUtil.hasPlayer()) {
                 McUtil.sendChat(pendingMessage);
+                ctx.messageHistory.put(pendingTemplate, now);
                 ctx.messageHistory.put(pendingMessage, now);
-                ctx.messagesSent++;
-                ctx.messagesSinceLastGift++;
-                ctx.lastSentMessage = pendingMessage;
+                ctx.recordSend(pendingMessage,false,System.currentTimeMillis());
             }
-            pendingMessage = null;
+            pendingTemplate = pendingMessage = null;
             ctx.lastBegTime = now;
             ctx.firstBegSent = true;
             ctx.currentJitter = ctx.random.nextInt(6000) - 3000;
         }
     }
 
+    public void reset(){pendingTemplate=pendingMessage=null;pendingMessageSendTime=0;}
     public boolean hasPending() {
         return pendingMessage != null;
     }
 
-    public String getPendingMessage() {
-        return pendingMessage;
-    }
 }

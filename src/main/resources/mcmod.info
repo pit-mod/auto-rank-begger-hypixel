@@ -1,14 +1,14 @@
 [
 {
   "modid": "rankbegger",
-  "name": "Auto Rank Begger Hypixel",
-  "description": "Automated rank gift begging for Hypixel Pit lobbies.",
+  "name": "Rank Begger",
+  "description": "rank begging for Hypixel.",
   "version": "${version}",
   "mcversion": "${mcversion}",
   "url": "",
   "updateUrl": "",
-  "authorList": ["lucasdqzdqsdqef"],
-  "credits": "Based on Vip-Begger by coureuse",
+  "authorList": ["coureuse"],
+  "credits": "",
   "logoFile": "",
   "screenshots": [],
   "dependencies": []

@@ -1,26 +1,17 @@
-# Auto Rank Begger Hypixel
+# RankBegger 1.3.5
 
-Forge 1.8.9 mod that auto-sends rank gift beg messages in Hypixel chat, with optional Discord webhook alerts when someone gifts you.
+Minecraft 1.8.9, Forge 11.15.1.2318, stable_22 mappings, JDK 8 and the included Gradle 4.4.1 wrapper.
 
-## Build
+Set JAVA_HOME to your JDK 8 folder. From this directory in PowerShell, run
 
-```bat
-gradlew.bat build
-```
+    .\gradlew.bat --offline --no-daemon clean build reobfJar
 
-Output: `build/libs/RankBegger-1.0.jar`
+Offline builds require a populated Gradle and Forge cache. Omit --offline for first-time dependency downloads. Use build/libs/RankBegger-1.3.5.jar in your Forge mods directory. Keep only one version enabled.
 
-## Usage
+## Local AI
 
-- Open ClickGUI (module included)
-- Configure messages, delay, smart mode, typing simulation
-- Set your own Discord webhook URL in settings (optional)
+Select a model under Local AI > Install. Use !ai "hello" to test privately. For public mentions, choose Replies only or Both in Configure. Repeated mentions defaults to Use cooldown. Reply to each queues one reply per matching public line, including identical lines. It keeps review, typing delay and at least four seconds between AI sends. A full queue skips new lines after 64 waiting. Session, rank, gift and settings resets discard pending replies.
 
-## Requirements
+## Source
 
-- Minecraft 1.8.9 + Forge `11.15.1.2318-1.8.9`
-- Java 8
-
-## Disclaimer
-
-Automated chat can violate Hypixel rules. Use at your own risk.
+Java code is under src/main/java/com/example/begger. See handler/BeggerHandler for chat and tick events, local/LocalModel for AI scheduling and settings, local/Review for output checks, and local/MenuScreen for the configuration screen. Resources are under src/main/resources. Keep the hidden .res directory when copying assets.

@@ -16,52 +16,36 @@ public class RankDetector {
         this.ctx = ctx;
     }
 
-    public void parseRank(String text) {
-        String clean = StringUtils.stripControlCodes(text).toUpperCase();
-        if (clean.contains("[MVP++]")) ctx.currentRank = Rank.MVP_PLUS_PLUS;
-        else if (clean.contains("[MVP+]")) ctx.currentRank = Rank.MVP_PLUS;
-        else if (clean.contains("[MVP]")) ctx.currentRank = Rank.MVP;
-        else if (clean.contains("[VIP+]")) ctx.currentRank = Rank.VIP_PLUS;
-        else if (clean.contains("[VIP]")) ctx.currentRank = Rank.VIP;
-        else ctx.currentRank = Rank.NON;
+    public static Rank extract(String text) {
+        String clean=StringUtils.stripControlCodes(text).toUpperCase(java.util.Locale.ROOT);
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?<![A-Z0-9_])(?:MVP\\+\\+|MVP\\+|MVP|VIP\\+|VIP)(?![A-Z0-9_+])").matcher(clean);
+        Rank best=Rank.NON;
+        while(m.find()) for(Rank r:Rank.values()) if(r.getName().equals(m.group()) && r.ordinal()>best.ordinal()) best=r;
+        return best;
     }
-
-    public void parseGiftedRank(String text) {
-        String clean = StringUtils.stripControlCodes(text).toUpperCase();
-        int idx = clean.indexOf("WANTS TO GIFT YOU ");
-        if (idx != -1) {
-            String after = clean.substring(idx + "WANTS TO GIFT YOU ".length());
-            if (after.startsWith("MVP++")) ctx.currentRank = Rank.MVP_PLUS_PLUS;
-            else if (after.startsWith("MVP+")) ctx.currentRank = Rank.MVP_PLUS;
-            else if (after.startsWith("MVP")) ctx.currentRank = Rank.MVP;
-            else if (after.startsWith("VIP+")) ctx.currentRank = Rank.VIP_PLUS;
-            else if (after.startsWith("VIP")) ctx.currentRank = Rank.VIP;
+    private long conflict;
+    public void observe(Rank r,String source) {
+        if(r.ordinal()<ctx.currentRank.ordinal() && System.currentTimeMillis()-conflict>30000){
+            Trace.log("ignored lower rank="+r+" confirmed="+ctx.currentRank+" source="+source);
+            conflict=System.currentTimeMillis();
         }
+        if(r.ordinal()<=ctx.currentRank.ordinal())return;
+        Trace.log("rank "+ctx.currentRank+" -> "+r+" source="+source);
+        ctx.currentRank=r;
+        ctx.firstBegSent=false;
+        ctx.messageHistory.clear();
     }
-
     public void updateCurrentRankFromScoreboard() {
-        if (McUtil.mc().theWorld == null || ctx.targetUsername == null) return;
-        Scoreboard sb = McUtil.mc().theWorld.getScoreboard();
-        String fullText = "";
-
-        ScorePlayerTeam team = sb.getPlayersTeam(ctx.targetUsername);
-        if (team != null) {
-            fullText += team.getColorPrefix() + " " + team.getColorSuffix();
-        }
-
-        if (McUtil.mc().getNetHandler() != null && McUtil.mc().getNetHandler().getPlayerInfoMap() != null) {
-            for (NetworkPlayerInfo info : McUtil.mc().getNetHandler().getPlayerInfoMap()) {
-                if (info.getGameProfile().getName().equalsIgnoreCase(ctx.targetUsername)) {
-                    if (info.getDisplayName() != null) {
-                        fullText += " " + info.getDisplayName().getUnformattedText();
-                    }
-                    break;
-                }
+        if(McUtil.mc().theWorld==null || ctx.targetUsername==null)return;
+        ScorePlayerTeam team=McUtil.mc().theWorld.getScoreboard().getPlayersTeam(ctx.targetUsername);
+        if(team!=null) observe(extract(team.getColorPrefix()),"team");
+        if(McUtil.mc().getNetHandler()!=null){
+            NetworkPlayerInfo info=McUtil.mc().getNetHandler().getPlayerInfo(McUtil.player().getUniqueID());
+            if(info!=null && info.getDisplayName()!=null){
+                String display=info.getDisplayName().getUnformattedText();
+                int p=display.indexOf(ctx.targetUsername);
+                if(p>=0)observe(extract(display.substring(0,p)),"tab");
             }
-        }
-
-        if (!fullText.trim().isEmpty()) {
-            parseRank(fullText);
         }
     }
 
@@ -77,3 +61,4 @@ public class RankDetector {
         }
     }
 }
+

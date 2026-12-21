@@ -1,13 +1,11 @@
 package com.example.begger.system;
 
-import com.example.begger.RankBegger;
 import net.minecraft.client.Minecraft;
 
 public class Module {
     private String name;
     private Category category;
     public boolean toggled;
-    public boolean hidden;
     protected Minecraft mc = Minecraft.getMinecraft();
 
     public Module(String name, Category category) {
@@ -32,7 +30,4 @@ public class Module {
     public void onEnable() {}
     public void onDisable() {}
 
-    public boolean isKeybindOnly() {
-        return false;
-    }
 }

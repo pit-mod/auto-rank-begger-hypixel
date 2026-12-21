@@ -6,8 +6,6 @@ import com.example.begger.system.Module;
 import com.example.begger.utils.WebhookUtil;
 import net.minecraft.util.EnumChatFormatting;
 
-import java.io.File;
-
 public class WebhookTestModule extends Module {
 
     public WebhookTestModule() {
@@ -22,8 +20,8 @@ public class WebhookTestModule extends Module {
             return;
         }
 
-        String url = WebhookUtil.normalizeWebhookUrl(mainModule.webhookUrl.getContent());
-        if (!WebhookUtil.isConfigured(url)) {
+        String url = mainModule.webhookUrl.getContent();
+        if (url == null || !url.startsWith("https://discord.com/api/webhooks/")) {
             if (mc.thePlayer != null) {
                 mc.thePlayer.addChatMessage(new net.minecraft.util.ChatComponentText(EnumChatFormatting.RED + "[Begger] Webhook URL is empty!"));
             }
@@ -35,20 +33,7 @@ public class WebhookTestModule extends Module {
             mc.thePlayer.addChatMessage(new net.minecraft.util.ChatComponentText(EnumChatFormatting.YELLOW + "[Begger] Sending test webhook..."));
         }
 
-        File screenshot = WebhookUtil.captureScreenshot();
-
-        new Thread(() -> {
-            try {
-                String content = "**[TEST] Rank Begger - Gift Received!**\n" +
-                        "Time taken: `0h 5m 23s` (Fake)\n" +
-                        "Messages sent: `42` (Fake)";
-                WebhookUtil.sendWebhook(url, content, screenshot);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }).start();
-
-        this.toggled = false;
-        this.onDisable();
+        WebhookUtil.sendWebhook(url, "Rank Begger notification test", null);
+        toggled = false;
     }
 }

@@ -20,6 +20,7 @@ public class AutoReconnectModule extends Module {
 
     public final NumberSetting delay;
     private final Timer reconnectTimer = new Timer();
+    private ServerData last;
     private boolean reconnecting = false;
     private GuiButton autoReconnectButton;
 
@@ -38,6 +39,9 @@ public class AutoReconnectModule extends Module {
 
     @Override
     public void onDisable() {
+        reconnecting=false;
+        autoReconnectButton=null;
+        last=null;
         super.onDisable();
         MinecraftForge.EVENT_BUS.unregister(this);
     }
@@ -45,7 +49,7 @@ public class AutoReconnectModule extends Module {
     @SubscribeEvent
     public void onGuiInit(GuiScreenEvent.InitGuiEvent.Post event) {
         if (!toggled) return;
-        if (event.gui instanceof GuiDisconnected) {
+        if (event.gui instanceof GuiDisconnected && last != null) {
             reconnecting = true;
             reconnectTimer.reset();
             int yPos = event.gui.height / 2 + event.gui.height / 4 + 24;
@@ -58,7 +62,7 @@ public class AutoReconnectModule extends Module {
     @SubscribeEvent
     public void onActionPerformed(GuiScreenEvent.ActionPerformedEvent.Post event) {
         if (!toggled) return;
-        if (event.gui instanceof GuiDisconnected && event.button.id == 8844) {
+        if (event.gui instanceof GuiDisconnected && event.button == autoReconnectButton && last != null) {
             reconnecting = !reconnecting;
             if (reconnecting) {
                 reconnectTimer.reset();
@@ -81,12 +85,16 @@ public class AutoReconnectModule extends Module {
         if (event.phase != TickEvent.Phase.END) return;
 
         Minecraft mc = Minecraft.getMinecraft();
+        if(mc.thePlayer!=null || mc.currentScreen instanceof GuiConnecting)
+            last=com.example.begger.util.McUtil.hypixel()?mc.getCurrentServerData():null;
+        if(mc.currentScreen instanceof GuiMainMenu)last=null;
         if (mc.currentScreen instanceof GuiDisconnected) {
             if (reconnecting) {
                 long delayMs = (long) (delay.getValue() * 1000);
                 if (reconnectTimer.hasTimeElapsed(delayMs, false)) {
                     reconnecting = false;
-                    ServerData serverData = new ServerData("Hypixel", "mc.hypixel.net", false);
+                    ServerData serverData=last;
+                    if(last==null)return;
                     mc.displayGuiScreen(new GuiConnecting(new GuiMainMenu(), mc, serverData));
                 }
             }

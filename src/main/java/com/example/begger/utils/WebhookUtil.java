@@ -12,31 +12,15 @@ import java.util.UUID;
 
 public class WebhookUtil {
 
-    private static final String LEGACY_DEFAULT_WEBHOOK_ID = "1446578954264645655";
-
-    public static String normalizeWebhookUrl(String url) {
-        if (url == null) {
-            return "";
-        }
-        url = url.trim();
-        if (url.isEmpty() || url.contains(LEGACY_DEFAULT_WEBHOOK_ID)) {
-            return "";
-        }
-        return url;
-    }
-
-    public static boolean isConfigured(String webhookUrl) {
-        return !normalizeWebhookUrl(webhookUrl).isEmpty();
-    }
-
     public static void sendWebhook(String webhookUrl, String content, File screenshot) {
-        if (!isConfigured(webhookUrl)) {
-            return;
-        }
         new Thread(() -> {
+            HttpURLConnection connection = null;
             try {
                 URL url = new URL(webhookUrl);
-                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(10000);
+                connection.setInstanceFollowRedirects(false);
                 connection.setDoOutput(true);
                 connection.setRequestMethod("POST");
                 connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36");
@@ -46,11 +30,13 @@ public class WebhookUtil {
                 try (OutputStream out = connection.getOutputStream();
                      PrintWriter writer = new PrintWriter(new OutputStreamWriter(out, "UTF-8"), true)) {
 
+                    // Content part
                     writer.println("--" + boundary);
                     writer.println("Content-Disposition: form-data; name=\"content\"");
                     writer.println();
                     writer.println(content);
 
+                    // File part
                     if (screenshot != null && screenshot.exists()) {
                         writer.println("--" + boundary);
                         writer.println("Content-Disposition: form-data; name=\"file\"; filename=\"" + screenshot.getName() + "\"");
@@ -66,27 +52,15 @@ public class WebhookUtil {
                 }
 
                 int responseCode = connection.getResponseCode();
-                if (responseCode != 200 && responseCode != 204) {
-                    InputStream err = connection.getErrorStream();
-                    if (err != null) {
-                        BufferedReader reader = new BufferedReader(new InputStreamReader(err));
-                        String line;
-                        StringBuilder sb = new StringBuilder();
-                        while ((line = reader.readLine()) != null) sb.append(line);
-                        System.err.println("Webhook failed (" + responseCode + "): " + sb.toString());
-                    } else {
-                        System.err.println("Webhook failed with response code: " + responseCode);
-                    }
+                if (responseCode < 200 || responseCode >= 300) {
+                    System.err.println("RankBegger webhook failed: HTTP " + responseCode);
                 }
-
-                if (screenshot != null && screenshot.exists() && screenshot.getName().startsWith("temp_gift_")) {
-                    screenshot.delete();
-                }
-
             } catch (Exception e) {
-                e.printStackTrace();
+                System.err.println("RankBegger notification failed: " + e.getClass().getSimpleName());
+            } finally {
+                if (connection != null) connection.disconnect();
             }
-        }).start();
+        }, "RankBegger webhook").start();
     }
 
     public static File captureScreenshot() {
@@ -122,11 +96,13 @@ public class WebhookUtil {
             BufferedImage bufferedimage = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
             bufferedimage.setRGB(0, 0, width, height, pixelValues, 0, width);
 
-            File tempFile = File.createTempFile("temp_gift_", ".png");
+            File dir=new File(mc.mcDataDir,"screenshots/rankbegger");
+            if(!dir.isDirectory()&&!dir.mkdirs())return null;
+            File tempFile=new File(dir,"gift-"+System.currentTimeMillis()+".png");
             ImageIO.write(bufferedimage, "png", tempFile);
             return tempFile;
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("RankBegger capture or notification failed "+e.getClass().getName());
             return null;
         }
     }

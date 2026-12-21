@@ -3,6 +3,9 @@ package com.example.begger.manager;
 import com.example.begger.util.McUtil;
 import net.minecraft.client.settings.KeyBinding;
 
+/**
+ * Handles anti-AFK movement: periodically steps left/right to avoid idle kicks.
+ */
 public class AntiAfkManager {
 
     private final java.util.Random random;
@@ -47,9 +50,10 @@ public class AntiAfkManager {
     }
 
     public void releaseAllKeys() {
+        if(afkState==0)return;
         KeyBinding.setKeyBindState(McUtil.mc().gameSettings.keyBindRight.getKeyCode(), false);
         KeyBinding.setKeyBindState(McUtil.mc().gameSettings.keyBindLeft.getKeyCode(), false);
-        KeyBinding.setKeyBindState(McUtil.mc().gameSettings.keyBindUseItem.getKeyCode(), false);
         afkState = 0;
     }
 }
+

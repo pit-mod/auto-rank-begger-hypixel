@@ -20,7 +20,7 @@ public class NumberSetting extends Setting {
     }
 
     public void setValue(double value) {
-        this.value = value;
+        if(Double.isFinite(value))this.value=Math.max(min,Math.min(max,value));
     }
 
     public double getMinValue() {
@@ -35,3 +35,4 @@ public class NumberSetting extends Setting {
         return decimalPlaces;
     }
 }
+
